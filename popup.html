@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:;">
+    <title>GitHub Ideas Notebook</title>
+    <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+    <!-- Alert Containers (Initially Hidden) -->
+    <div id="errorAlert" class="alert alert-error" role="alert" aria-live="assertive" style="display: none;">
+        <span class="alert-icon">❌</span>
+        <span class="error-message"></span>
+        <button class="error-close" aria-label="Close error message">&times;</button>
+    </div>
+
+    <div id="successAlert" class="alert alert-success" role="status" aria-live="polite" style="display: none;">
+        <span class="alert-icon">✅</span>
+        <span class="success-message"></span>
+    </div>
+
+    <!-- Main Container -->
+    <main class="container" role="main">
+        <!-- Header -->
+        <header class="header" role="banner">
+            <div class="header-title">
+                <span class="logo" aria-hidden="true">📝</span>
+                <h1>Ideas Notebook</h1>
+            </div>
+            <nav class="header-actions" role="navigation" aria-label="Main actions">
+                <button
+                    id="refreshBtn"
+                    class="icon-btn"
+                    title="Refresh data"
+                    aria-label="Refresh data"
+                    aria-busy="false"
+                >
+                    <span aria-hidden="true">🔄</span>
+                    <span class="sr-only">Refresh</span>
+                </button>
+                <button
+                    id="settingsBtn"
+                    class="icon-btn"
+                    title="Open settings"
+                    aria-label="Open settings"
+                >
+                    <span aria-hidden="true">⚙️</span>
+                    <span class="sr-only">Settings</span>
+                </button>
+            </nav>
+        </header>
+
+        <!-- Loading Spinner (Global) -->
+        <div id="loadingSpinner" class="loading-overlay" aria-hidden="true" style="display: none;">
+            <div class="spinner" role="status">
+                <span class="sr-only">Loading...</span>
+            </div>
+        </div>
+
+        <!-- Setup Alert -->
+        <section id="setupAlert" class="alert alert-warning" role="alert" aria-live="polite" style="display: none;">
+            <div class="alert-icon" aria-hidden="true">⚠️</div>
+            <div class="alert-content">
+                <h2 class="alert-title">Setup Required</h2>
+                <p class="alert-message">Please configure your GitHub settings to start capturing ideas.</p>
+                <button id="setupBtn" class="btn btn-setup">
+                    Configure Settings
+                </button>
+            </div>
+        </section>
+
+        <!-- Main Content -->
+        <section id="mainContent" style="display: none;" aria-label="Main application">
+            <!-- Quick Capture Section -->
+            <div class="capture-section" role="form" aria-label="Capture new idea">
+                <div class="input-group">
+                    <label for="ideaTitle" class="sr-only">Idea title (optional)</label>
+                    <input
+                        type="text"
+                        id="ideaTitle"
+                        class="input-title"
+                        placeholder="Title (optional) - Press Tab to move to content"
+                        autocomplete="off"
+                        maxlength="256"
+                        aria-describedby="titleHelp"
+                    >
+                    <span id="titleHelp" class="sr-only">Optional title for your idea, maximum 256 characters</span>
+                </div>
+
+                <div class="input-group">
+                    <label for="ideaContent" class="sr-only">Idea content</label>
+                    <textarea
+                        id="ideaContent"
+                        class="input-content"
+                        placeholder="Write your idea here... (Ctrl+Enter to save)"
+                        rows="4"
+                        maxlength="65536"
+                        aria-describedby="contentHelp charCount"
+                        aria-required="true"
+                    ></textarea>
+                    <span id="contentHelp" class="sr-only">Required content for your idea. Press Ctrl+Enter to save quickly.</span>
+                </div>
+
+                <div class="capture-toolbar">
+                    <div class="button-group" role="group" aria-label="Thread actions">
+                        <button
+                            id="newThreadBtn"
+                            class="btn btn-primary"
+                            aria-label="Create new thread"
+                            title="Create a new thread (GitHub Issue)"
+                        >
+                            <span class="btn-icon" aria-hidden="true">+</span>
+                            <span>New Thread</span>
+                        </button>
+                        <button
+                            id="addToThreadBtn"
+                            class="btn btn-secondary"
+                            aria-label="Add to current thread"
+                            title="Add this idea to the current thread"
+                            disabled
+                        >
+                            <span class="btn-icon" aria-hidden="true">→</span>
+                            <span>Add to Current</span>
+                        </button>
+                    </div>
+                    <div class="char-count" role="status" aria-live="polite">
+                        <span id="charCount" aria-label="Character count">0/65536</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Current Thread Indicator -->
+            <section class="current-thread-section" aria-label="Current thread information">
+                <div class="current-thread">
+                    <div class="current-thread-info">
+                        <span class="current-thread-label">Active Thread:</span>
+                        <strong id="currentThread" class="current-thread-display">No active thread</strong>
+                    </div>
+                    <div class="current-thread-actions" role="group" aria-label="Current thread actions">
+                        <button
+                            id="viewThreadBtn"
+                            class="btn-small btn-view"
+                            aria-label="View current thread on GitHub"
+                            title="Open thread in GitHub"
+                            style="display: none;"
+                        >
+                            View
+                        </button>
+                        <button
+                            id="closeThreadBtn"
+                            class="btn-small btn-close"
+                            aria-label="Close current thread"
+                            title="Mark thread as closed"
+                            style="display: none;"
+                        >
+                            Close
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tabs -->
+            <nav class="tabs" role="tablist" aria-label="View options">
+                <button
+                    class="tab active"
+                    data-tab="recent"
+                    role="tab"
+                    aria-selected="true"
+                    aria-controls="recentTab"
+                    id="recentTabButton"
+                >
+                    <span class="tab-icon" aria-hidden="true">📋</span>
+                    <span>Recent</span>
+                </button>
+                <button
+                    class="tab"
+                    data-tab="search"
+                    role="tab"
+                    aria-selected="false"
+                    aria-controls="searchTab"
+                    id="searchTabButton"
+                >
+                    <span class="tab-icon" aria-hidden="true">🔍</span>
+                    <span>Search</span>
+                </button>
+                <button
+                    class="tab"
+                    data-tab="closed"
+                    role="tab"
+                    aria-selected="false"
+                    aria-controls="closedTab"
+                    id="closedTabButton"
+                >
+                    <span class="tab-icon" aria-hidden="true">✓</span>
+                    <span>Closed</span>
+                </button>
+                <button
+                    class="tab"
+                    data-tab="stats"
+                    role="tab"
+                    aria-selected="false"
+                    aria-controls="statsTab"
+                    id="statsTabButton"
+                >
+                    <span class="tab-icon" aria-hidden="true">📊</span>
+                    <span>Stats</span>
+                </button>
+            </nav>
+
+            <!-- Tab Contents -->
+            <div class="tab-contents">
+                <!-- Recent Tab -->
+                <div
+                    id="recentTab"
+                    class="tab-panel active"
+                    role="tabpanel"
+                    aria-labelledby="recentTabButton"
+                    aria-hidden="false"
+                >
+                    <h2 class="sr-only">Recent Threads</h2>
+                    <div id="threadsList" class="threads-list" role="list">
+                        <div class="loading" role="status">
+                            <div class="spinner"></div>
+                            <span>Loading threads...</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Search Tab -->
+                <div
+                    id="searchTab"
+                    class="tab-panel"
+                    role="tabpanel"
+                    aria-labelledby="searchTabButton"
+                    aria-hidden="true"
+                    style="display: none;"
+                >
+                    <h2 class="sr-only">Search Ideas</h2>
+                    <div class="search-container">
+                        <label for="searchInput" class="sr-only">Search your ideas</label>
+                        <input
+                            type="search"
+                            id="searchInput"
+                            class="search-input"
+                            placeholder="Search your ideas..."
+                            autocomplete="off"
+                            aria-describedby="searchHelp"
+                        >
+                        <span id="searchHelp" class="sr-only">Type to search through all your ideas and threads</span>
+                    </div>
+                    <div id="searchResults" class="threads-list" role="list" aria-live="polite">
+                        <div class="empty-state">
+                            <p>Enter a search term to find ideas</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Closed Tab -->
+                <div
+                    id="closedTab"
+                    class="tab-panel"
+                    role="tabpanel"
+                    aria-labelledby="closedTabButton"
+                    aria-hidden="true"
+                    style="display: none;"
+                >
+                    <h2 class="sr-only">Closed Threads</h2>
+                    <div id="closedThreadsList" class="threads-list" role="list">
+                        <div class="empty-state">
+                            <p>No closed threads yet</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Stats Tab -->
+                <div
+                    id="statsTab"
+                    class="tab-panel"
+                    role="tabpanel"
+                    aria-labelledby="statsTabButton"
+                    aria-hidden="true"
+                    style="display: none;"
+                >
+                    <h2 class="sr-only">Statistics</h2>
+                    <div class="stats-container">
+                        <div class="stats-grid" role="list">
+                            <div class="stat-card" role="listitem">
+                                <div class="stat-icon" aria-hidden="true">📚</div>
+                                <div class="stat-content">
+                                    <h3 class="stat-label">Total Threads</h3>
+                                    <p class="stat-value" id="statTotalThreads" aria-live="polite">0</p>
+                                </div>
+                            </div>
+                            <div class="stat-card" role="listitem">
+                                <div class="stat-icon" aria-hidden="true">📂</div>
+                                <div class="stat-content">
+                                    <h3 class="stat-label">Open Threads</h3>
+                                    <p class="stat-value" id="statOpenThreads" aria-live="polite">0</p>
+                                </div>
+                            </div>
+                            <div class="stat-card" role="listitem">
+                                <div class="stat-icon" aria-hidden="true">💡</div>
+                                <div class="stat-content">
+                                    <h3 class="stat-label">Total Ideas</h3>
+                                    <p class="stat-value" id="statTotalIdeas" aria-live="polite">0</p>
+                                </div>
+                            </div>
+                            <div class="stat-card" role="listitem">
+                                <div class="stat-icon" aria-hidden="true">🔥</div>
+                                <div class="stat-content">
+                                    <h3 class="stat-label">Recent Ideas (7d)</h3>
+                                    <p class="stat-value" id="statRecentIdeas" aria-live="polite">0</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="stats-footer">
+                            <p class="stats-info">
+                                <small>Statistics are updated when you refresh</small>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Keyboard Shortcuts Help (Hidden, for screen readers) -->
+    <div class="sr-only" role="region" aria-label="Keyboard shortcuts">
+        <h2>Keyboard Shortcuts</h2>
+        <ul>
+            <li>Ctrl+Enter: Save idea</li>
+            <li>Ctrl+/: Focus search</li>
+            <li>Escape: Close dialogs</li>
+        </ul>
+    </div>
+
+    <script src="popup.js"></script>
+</body>
+</html>

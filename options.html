@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>GitHub Ideas Notebook - Settings</title>
+    <link rel="stylesheet" href="options.css">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>⚙️ GitHub Ideas Notebook Settings</h1>
+            <div class="version">v1.2.0</div>
+        </div>
+
+        <div class="content">
+            <!-- Instructions Card -->
+            <div class="card instructions-card">
+                <h2>📋 Setup Instructions</h2>
+                <ol>
+                    <li>
+                        <strong>Create a GitHub Personal Access Token:</strong>
+                        <a href="https://github.com/settings/tokens/new" target="_blank" class="link">
+                            Generate Token →
+                        </a>
+                    </li>
+                    <li>
+                        <strong>Select Scopes:</strong> Enable <code>repo</code> scope for full access
+                    </li>
+                    <li>
+                        <strong>Create Repository:</strong> We'll create one for you or use existing
+                    </li>
+                    <li>
+                        <strong>Enter Details:</strong> Fill in your information below
+                    </li>
+                </ol>
+            </div>
+
+            <!-- Settings Form -->
+            <div class="card">
+                <h2>🔑 Authentication</h2>
+
+                <div class="form-group">
+                    <label for="githubToken">
+                        GitHub Personal Access Token
+                        <span class="required">*</span>
+                    </label>
+                    <div class="input-group">
+                        <input
+                            type="password"
+                            id="githubToken"
+                            placeholder="ghp_xxxxxxxxxxxx or github_pat_xxxxxxxxxxxx"
+                            autocomplete="off"
+                        >
+                        <button id="toggleToken" class="btn-icon" type="button">👁️</button>
+                    </div>
+                    <div class="help-text">
+                        Your token is encrypted and stored securely in Chrome sync
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="repoOwner">
+                        GitHub Username
+                        <span class="required">*</span>
+                    </label>
+                    <input
+                        type="text"
+                        id="repoOwner"
+                        placeholder="your-username"
+                        autocomplete="off"
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="repoName">
+                        Repository Name
+                    </label>
+                    <input
+                        type="text"
+                        id="repoName"
+                        placeholder="my-ideas (default)"
+                        autocomplete="off"
+                    >
+                    <div class="help-text">
+                        Leave empty to use default. Repository will be created if it doesn't exist.
+                    </div>
+                </div>
+
+                <div class="button-group">
+                    <button id="saveBtn" class="btn btn-primary">
+                        💾 Save Settings
+                    </button>
+                    <button id="testBtn" class="btn btn-secondary">
+                        🔍 Test Connection
+                    </button>
+                </div>
+
+                <div id="status" class="status"></div>
+            </div>
+
+            <!-- Advanced Settings -->
+            <div class="card">
+                <h2>⚡ Advanced Options</h2>
+
+                <div class="form-group">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="autoClose">
+                        <span>Auto-close threads after 30 days of inactivity</span>
+                    </label>
+                </div>
+
+                <div class="form-group">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="privateRepo" checked>
+                        <span>Create repository as private</span>
+                    </label>
+                </div>
+
+                <div class="form-group">
+                    <label for="defaultLabels">Additional Labels (comma-separated)</label>
+                    <input
+                        type="text"
+                        id="defaultLabels"
+                        placeholder="personal, work, urgent"
+                    >
+                </div>
+            </div>
+
+            <!-- Debug Tools -->
+            <div class="card">
+                <h2>🔧 Debug Tools</h2>
+
+                <div class="debug-buttons">
+                    <button id="debugTestToken" class="btn btn-small">
+                        Test Token
+                    </button>
+                    <button id="debugCheckRateLimit" class="btn btn-small">
+                        Check Rate Limit
+                    </button>
+                    <button id="debugExportData" class="btn btn-small">
+                        Export Data
+                    </button>
+                    <button id="debugClearSettings" class="btn btn-small btn-danger">
+                        Clear All Settings
+                    </button>
+                </div>
+
+                <pre id="debugOutput" class="debug-output"></pre>
+            </div>
+
+            <!-- Footer -->
+            <div class="footer">
+                <p>
+                    Made with ❤️ for capturing ideas |
+                    <a href="https://github.com/yourusername/github-ideas-notebook" target="_blank">
+                        View on GitHub
+                    </a>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <script src="options.js"></script>
+</body>
+</html>
