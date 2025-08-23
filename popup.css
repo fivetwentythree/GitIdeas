@@ -25,6 +25,10 @@
     padding: 0;
     box-sizing: border-box;
 }
+/* ADD THIS NEW RULE */
+html {
+    background: transparent;
+}
 
 body {
     width: 420px;
@@ -41,6 +45,9 @@ body {
     max-height: 600px;
     display: flex;
     flex-direction: column;
+    background: var(--flexoki-paper); /* ADD THIS */
+    border-radius: 12px; /* ADD THIS */
+    overflow: hidden; /* ADD THIS */
 }
 
 /* Header */
@@ -566,4 +573,32 @@ body {
 
 ::-webkit-scrollbar-thumb:hover {
     background: var(--flexoki-300);
+}
+
+/* FILE: fivetwentythree-gitideas/popup.css */
+/* ... existing CSS ... */
+
+/* Scrollbar */
+::-webkit-scrollbar {
+    width: 8px;
+}
+/* ... existing scrollbar styles ... */
+::-webkit-scrollbar-thumb:hover {
+    background: var(--flexoki-300);
+}
+
+/* Image Upload Drag/Drop Indicator */
+.capture-section.drag-over {
+    border: 2px dashed var(--flexoki-cyan-600);
+    background: var(--flexoki-50);
+}
+
+.capture-section.drag-over .input-content {
+    background: var(--flexoki-paper);
+    border-color: var(--flexoki-cyan-600);
+}
+
+.capture-section.drag-over .input-content::placeholder {
+    color: var(--flexoki-cyan-600);
+    font-weight: 500;
 }

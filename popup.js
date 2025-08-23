@@ -269,6 +269,145 @@ const Validator = {
 };
 
 // ===================================================================
+//  IMAGE HANDLING
+// ===================================================================
+
+/**
+ * Handles drag enter event to show drop zone UI.
+ * @param {DragEvent} e
+ */
+function handleDragEnter(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.dataTransfer.types.includes("Files")) {
+        e.currentTarget.classList.add("drag-over");
+        const ideaContent = document.getElementById("ideaContent");
+        if (ideaContent) {
+            ideaContent.dataset.originalPlaceholder = ideaContent.placeholder;
+            ideaContent.placeholder = "Drop image to upload...";
+        }
+    }
+}
+
+/**
+ * Handles drag over event.
+ * @param {DragEvent} e
+ */
+function handleDragOver(e) {
+    e.preventDefault();
+    e.stopPropagation();
+}
+
+/**
+ * Resets the drop zone UI.
+ * @param {HTMLElement} element The drop zone element.
+ */
+function resetDragUI(element) {
+    element.classList.remove("drag-over");
+    const ideaContent = document.getElementById("ideaContent");
+    if (ideaContent && ideaContent.dataset.originalPlaceholder) {
+        ideaContent.placeholder = ideaContent.dataset.originalPlaceholder;
+    }
+}
+
+/**
+ * Handles drag leave event to hide drop zone UI.
+ * @param {DragEvent} e
+ */
+function handleDragLeave(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    resetDragUI(e.currentTarget);
+}
+
+/**
+ * Handles file drop event to process and upload images.
+ * @param {DragEvent} e
+ */
+async function handleFileDrop(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    resetDragUI(e.currentTarget);
+
+    const files = e.dataTransfer.files;
+    const imageFiles = Array.from(files).filter((file) =>
+        file.type.startsWith("image/"),
+    );
+    if (imageFiles.length > 0) {
+        for (const file of imageFiles) {
+            await uploadImage(file);
+        }
+    }
+}
+
+/**
+ * Handles paste event to process and upload images from clipboard.
+ * @param {ClipboardEvent} e
+ */
+async function handlePaste(e) {
+    const files = e.clipboardData.files;
+    const imageFiles = Array.from(files).filter((file) =>
+        file.type.startsWith("image/"),
+    );
+    if (imageFiles.length > 0) {
+        e.preventDefault(); // Prevent default paste of file path
+        for (const file of imageFiles) {
+            await uploadImage(file);
+        }
+    }
+}
+
+/**
+ * Uploads an image file to the GitHub repository.
+ * @param {File} file - The image file to upload.
+ */
+async function uploadImage(file) {
+    const ideaContent = document.getElementById("ideaContent");
+    const placeholder = `\n![Uploading ${Validator.sanitizeHTML(file.name)}...]`;
+    const originalValue = ideaContent.value;
+
+    ideaContent.value += placeholder;
+    ideaContent.disabled = true; // Disable textarea during upload
+
+    try {
+        const base64String = await toBase64(file);
+        const content = base64String.split(",")[1];
+
+        const extension = file.name.split(".").pop() || "png";
+        const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
+        const path = `assets/image-${timestamp}.${extension}`;
+        const commitMessage = `Upload image: ${file.name}`;
+
+        const response = await githubUploadFile(path, content, commitMessage);
+        const imageUrl = response.content.download_url;
+        const markdown = `![${Validator.sanitizeHTML(file.name)}](${imageUrl})`;
+
+        ideaContent.value = ideaContent.value.replace(placeholder, `\n${markdown}\n`);
+    } catch (error) {
+        console.error("Image upload failed:", error);
+        showError(`Failed to upload ${file.name}: ${error.message}`);
+        ideaContent.value = originalValue; // Revert on failure
+    } finally {
+        ideaContent.disabled = false;
+        ideaContent.focus();
+    }
+}
+
+/**
+ * Converts a file to a Base64 encoded string.
+ * @param {File} file
+ * @returns {Promise<string>}
+ */
+function toBase64(file) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = (error) => reject(error);
+    });
+}
+
+// ===================================================================
 //  INITIALIZATION
 // ===================================================================
 
@@ -428,6 +567,16 @@ function setupEventListeners() {
     const ideaContent = document.getElementById("ideaContent");
     if (ideaContent) {
         EventManager.add(ideaContent, "input", updateCharCount);
+        EventManager.add(ideaContent, "paste", handlePaste);
+    }
+
+    // Image Drag & Drop
+    const captureSection = document.querySelector(".capture-section");
+    if (captureSection) {
+        EventManager.add(captureSection, "dragenter", handleDragEnter);
+        EventManager.add(captureSection, "dragover", handleDragOver);
+        EventManager.add(captureSection, "dragleave", handleDragLeave);
+        EventManager.add(captureSection, "drop", handleFileDrop);
     }
 }
 
@@ -656,16 +805,24 @@ function updateStatsDisplay(stats) {
  * @param {string} tabName - Name of tab to switch to
  */
 function switchTab(tabName) {
-    // Update tab buttons
-    document.querySelectorAll(".tab").forEach((tab) => {
-        tab.classList.toggle("active", tab.dataset.tab === tabName);
-        tab.setAttribute("aria-selected", tab.dataset.tab === tabName);
+    const tabs = document.querySelectorAll(".tab");
+    const tabContents = document.querySelectorAll(".tab-content");
+
+    tabs.forEach((tab) => {
+        const isSelected = tab.dataset.tab === tabName;
+        tab.classList.toggle("active", isSelected);
+        tab.setAttribute("aria-selected", isSelected);
+        if (isSelected) {
+            // Move focus to the activated tab button. This prevents the error.
+            tab.focus();
+        }
     });
 
-    // Update tab panels
-    document.querySelectorAll(".tab-panel").forEach((panel) => {
+    tabContents.forEach((panel) => {
         const isActive = panel.id === `${tabName}Tab`;
         panel.style.display = isActive ? "block" : "none";
+        // Set aria-hidden based on visibility. display:none also removes it
+        // from the accessibility tree, but this is good practice.
         panel.setAttribute("aria-hidden", !isActive);
     });
 
@@ -772,6 +929,26 @@ async function githubAPI(endpoint, options = {}, rateLimitType = "core") {
             originalError: error.message,
         });
     }
+}
+
+/**
+ * Upload a file to the GitHub repository.
+ * @param {string} path - The path of the file in the repo (e.g., 'assets/image.png').
+ * @param {string} content - Base64 encoded content of the file.
+ * @param {string} message - Commit message.
+ * @returns {Promise<any>} API response.
+ */
+async function githubUploadFile(path, content, message) {
+    const owner = AppState.get("repoOwner");
+    const repo = AppState.get("repoName");
+
+    return await githubAPI(`/repos/${owner}/${repo}/contents/${path}`, {
+        method: "PUT",
+        body: JSON.stringify({
+            message,
+            content,
+        }),
+    });
 }
 
 /**
@@ -1060,9 +1237,15 @@ async function handleRefresh() {
 async function handleSearch(event) {
     const query = event.target.value.trim();
 
+    const searchResultsContainer = document.getElementById("searchResults");
+
+    // Clear previous results or show empty state based on query
     if (!query) {
-        displayThreads(AppState.get("threads"));
+        searchResultsContainer.innerHTML =
+            '<div class="empty-state"><p>Enter a search term to find ideas</p></div>';
         return;
+    } else {
+        searchResultsContainer.innerHTML = `<div class="loading" role="status"><div class="spinner"></div><span>Searching...</span></div>`;
     }
 
     LoadingManager.start("search");
@@ -1077,10 +1260,11 @@ async function handleSearch(event) {
             "search",
         );
 
-        displayThreads(results.items || []);
+        displayThreads(results.items || [], "searchResults");
     } catch (error) {
         console.error("Search error:", error);
         showError("Search failed");
+        searchResultsContainer.innerHTML = `<div class="empty-state"><p>Search failed: ${error.message}</p></div>`;
     } finally {
         LoadingManager.end("search");
     }
@@ -1093,38 +1277,49 @@ async function handleSearch(event) {
 /**
  * Display threads in the UI
  * @param {Array} threads - Array of thread objects
+ * @param {string} containerId - The ID of the container element
  */
-function displayThreads(threads) {
-    const container = document.getElementById("threadsList");
+function displayThreads(threads, containerId = "threadsList") {
+    const container = document.getElementById(containerId);
     if (!container) return;
 
     if (!threads || threads.length === 0) {
-        container.innerHTML = '<div class="empty-state">No threads found</div>';
+        container.innerHTML = `<div class="empty-state">No threads found</div>`;
         return;
     }
 
     container.innerHTML = threads
         .map(
             (thread) => `
-        <div class="thread-item" data-thread="${thread.number}">
+        <div class="thread-item" data-thread="${thread.number}" tabindex="0" role="button" aria-label="Select thread ${thread.number}: ${Validator.sanitizeHTML(thread.title)}">
             <div class="thread-header">
-                <span class="thread-number">#${thread.number}</span>
-                <span class="thread-title">${Validator.sanitizeHTML(thread.title)}</span>
+                 <span class="thread-title"><span class="thread-number">#${thread.number}</span> ${Validator.sanitizeHTML(thread.title)}</span>
+                 <span class="status-badge status-${thread.state}">${thread.state}</span>
             </div>
             <div class="thread-meta">
-                <span class="thread-comments">${thread.comments} comments</span>
-                <span class="thread-updated">${formatDate(thread.updated_at)}</span>
+                <span class="thread-meta-item">${thread.comments} comments</span>
+                <span class="thread-meta-item">Updated ${formatDate(thread.updated_at)}</span>
             </div>
+            <p class="thread-preview">${Validator.sanitizeHTML(thread.body || "")}</p>
         </div>
     `,
         )
         .join("");
 
-    // Add click handlers
+    // Add click and keydown handlers
     container.querySelectorAll(".thread-item").forEach((item) => {
-        item.addEventListener("click", () => {
-            const threadNumber = parseInt(item.dataset.thread);
+        const threadNumber = parseInt(item.dataset.thread);
+        const selectAction = () => {
             selectThread(threadNumber);
+            switchTab("recent"); // Switch back to recent tab on selection
+        };
+
+        item.addEventListener("click", selectAction);
+        item.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                selectAction();
+            }
         });
     });
 }
@@ -1139,14 +1334,15 @@ function displayThreadsError(error) {
 
     // FIX: Create retry button programmatically to avoid CSP issues
     container.innerHTML = `
-        <div class="error-state">
+        <div class="empty-state">
             <p>Failed to load threads</p>
             <small>${Validator.sanitizeHTML(error.message)}</small>
         </div>
     `;
-    const errorStateDiv = container.querySelector(".error-state");
+    const errorStateDiv = container.querySelector(".empty-state");
     if (errorStateDiv) {
         const retryButton = document.createElement("button");
+        retryButton.className = "btn btn-secondary";
         retryButton.textContent = "Retry";
         retryButton.onclick = loadThreads; // Direct event handler is safe here
         errorStateDiv.appendChild(retryButton);
@@ -1169,18 +1365,24 @@ function displayClosedThreads(threads) {
     container.innerHTML = threads
         .map(
             (thread) => `
-        <div class="thread-item closed" data-thread="${thread.number}">
+        <div class="thread-item" data-thread-url="${thread.html_url}">
             <div class="thread-header">
-                <span class="thread-number">#${thread.number}</span>
-                <span class="thread-title">${Validator.sanitizeHTML(thread.title)}</span>
+                <span class="thread-title"><span class="thread-number">#${thread.number}</span> ${Validator.sanitizeHTML(thread.title)}</span>
+                <span class="status-badge status-closed">closed</span>
             </div>
             <div class="thread-meta">
-                <span class="thread-closed-at">Closed ${formatDate(thread.closed_at)}</span>
+                <span class="thread-meta-item">Closed ${formatDate(thread.closed_at)}</span>
             </div>
         </div>
     `,
         )
         .join("");
+
+    container.querySelectorAll(".thread-item").forEach((item) => {
+        item.addEventListener("click", () => {
+            chrome.tabs.create({ url: item.dataset.threadUrl });
+        });
+    });
 }
 
 /**
@@ -1193,14 +1395,15 @@ function displayClosedThreadsError(error) {
 
     // FIX: Create retry button programmatically to avoid CSP issues
     container.innerHTML = `
-        <div class="error-state">
+        <div class="empty-state">
             <p>Failed to load closed threads</p>
             <small>${Validator.sanitizeHTML(error.message)}</small>
         </div>
     `;
-    const errorStateDiv = container.querySelector(".error-state");
+    const errorStateDiv = container.querySelector(".empty-state");
     if (errorStateDiv) {
         const retryButton = document.createElement("button");
+        retryButton.className = "btn btn-secondary";
         retryButton.textContent = "Retry";
         retryButton.onclick = loadClosedThreads;
         errorStateDiv.appendChild(retryButton);
@@ -1251,7 +1454,7 @@ async function selectThread(threadNumber) {
     const storage = CONFIG.STORAGE.USE_LOCAL
         ? chrome.storage.local
         : chrome.storage.sync;
-    await storage.set({ [CONFIG.STORAGE.KEYS.THREAD]: threadNumber });
+    storage.set({ [CONFIG.STORAGE.KEYS.THREAD]: threadNumber });
 
     showSuccess(`Selected thread #${threadNumber}`);
 }
@@ -1261,14 +1464,25 @@ async function selectThread(threadNumber) {
  */
 async function checkPendingIdea() {
     return new Promise((resolve) => {
-        chrome.storage.local.get(["pendingIdea"], (result) => {
-            if (result.pendingIdea) {
-                document.getElementById("ideaContent").value = result.pendingIdea;
-                chrome.storage.local.remove("pendingIdea");
-                updateCharCount();
-            }
-            resolve();
-        });
+        chrome.storage.local.get(
+            ["pendingIdea", "sourceUrl", "sourceTitle"],
+            (result) => {
+                if (result.pendingIdea) {
+                    let content = result.pendingIdea;
+                    if (result.sourceUrl) {
+                        content += `\n\n[Source: ${result.sourceTitle || result.sourceUrl}](${result.sourceUrl})`;
+                    }
+                    document.getElementById("ideaContent").value = content;
+                    chrome.storage.local.remove([
+                        "pendingIdea",
+                        "sourceUrl",
+                        "sourceTitle",
+                    ]);
+                    updateCharCount();
+                }
+                resolve();
+            },
+        );
     });
 }
 

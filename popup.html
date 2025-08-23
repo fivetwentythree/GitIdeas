@@ -35,18 +35,18 @@
     </style>
 </head>
 <body>
-    <!-- Alert Containers (Initially Hidden) -->
-    <div id="errorAlert" class="alert alert-error" role="alert" aria-live="assertive" style="display: none;">
-        <span class="error-message alert-content"></span>
-        <button class="error-close" aria-label="Close error message">&times;</button>
-    </div>
-
-    <div id="successAlert" class="alert alert-success" role="status" aria-live="polite" style="display: none;">
-        <span class="success-message alert-content"></span>
-    </div>
-
     <!-- Main Container -->
     <main class="container" role="main">
+        <!-- Alert Containers (Moved Inside) -->
+        <div id="errorAlert" class="alert alert-error" role="alert" aria-live="assertive" style="display: none;">
+            <span class="error-message alert-content"></span>
+            <button class="error-close" aria-label="Close error message">&times;</button>
+        </div>
+
+        <div id="successAlert" class="alert alert-success" role="status" aria-live="polite" style="display: none;">
+            <span class="success-message alert-content"></span>
+        </div>
+
         <!-- Header -->
         <header class="header" role="banner">
             <div class="header-title">

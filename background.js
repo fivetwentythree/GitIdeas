@@ -2,13 +2,13 @@
 chrome.runtime.onInstalled.addListener(() => {
     chrome.contextMenus.create({
         id: "captureIdea",
-        title: "💡 Capture as idea",
+        title: "Capture as idea",
         contexts: ["selection"],
     });
 
     chrome.contextMenus.create({
         id: "capturePageIdea",
-        title: "📄 Capture page as idea",
+        title: "Capture page as idea",
         contexts: ["page"],
     });
 });
