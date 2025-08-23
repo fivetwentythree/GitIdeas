@@ -3,21 +3,48 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:;">
+
     <title>GitHub Ideas Notebook</title>
     <link rel="stylesheet" href="popup.css">
+    <style>
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border-width: 0;
+        }
+        .alert {
+            align-items: center;
+        }
+        .alert-content {
+            flex: 1;
+        }
+        .error-close {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            padding: 0 0.5rem;
+            line-height: 1;
+        }
+    </style>
 </head>
 <body>
     <!-- Alert Containers (Initially Hidden) -->
     <div id="errorAlert" class="alert alert-error" role="alert" aria-live="assertive" style="display: none;">
         <span class="alert-icon">❌</span>
-        <span class="error-message"></span>
+        <span class="error-message alert-content"></span>
         <button class="error-close" aria-label="Close error message">&times;</button>
     </div>
 
     <div id="successAlert" class="alert alert-success" role="status" aria-live="polite" style="display: none;">
         <span class="alert-icon">✅</span>
-        <span class="success-message"></span>
+        <span class="success-message alert-content"></span>
     </div>
 
     <!-- Main Container -->
@@ -26,7 +53,7 @@
         <header class="header" role="banner">
             <div class="header-title">
                 <span class="logo" aria-hidden="true">📝</span>
-                <h1>Ideas Notebook</h1>
+                <h2>Ideas Notebook</h2>
             </div>
             <nav class="header-actions" role="navigation" aria-label="Main actions">
                 <button
@@ -52,7 +79,7 @@
         </header>
 
         <!-- Loading Spinner (Global) -->
-        <div id="loadingSpinner" class="loading-overlay" aria-hidden="true" style="display: none;">
+        <div id="loadingSpinner" class="loading" aria-hidden="true" style="display: none;">
             <div class="spinner" role="status">
                 <span class="sr-only">Loading...</span>
             </div>
@@ -71,16 +98,16 @@
         </section>
 
         <!-- Main Content -->
-        <section id="mainContent" style="display: none;" aria-label="Main application">
+        <div id="mainContent" style="display: none;" aria-label="Main application">
             <!-- Quick Capture Section -->
             <div class="capture-section" role="form" aria-label="Capture new idea">
-                <div class="input-group">
+                <div>
                     <label for="ideaTitle" class="sr-only">Idea title (optional)</label>
                     <input
                         type="text"
                         id="ideaTitle"
                         class="input-title"
-                        placeholder="Title (optional) - Press Tab to move to content"
+                        placeholder="Title (optional) - Press Tab for content"
                         autocomplete="off"
                         maxlength="256"
                         aria-describedby="titleHelp"
@@ -88,7 +115,7 @@
                     <span id="titleHelp" class="sr-only">Optional title for your idea, maximum 256 characters</span>
                 </div>
 
-                <div class="input-group">
+                <div>
                     <label for="ideaContent" class="sr-only">Idea content</label>
                     <textarea
                         id="ideaContent"
@@ -135,7 +162,7 @@
                 <div class="current-thread">
                     <div class="current-thread-info">
                         <span class="current-thread-label">Active Thread:</span>
-                        <strong id="currentThread" class="current-thread-display">No active thread</strong>
+                        <strong id="currentThread" class="current-thread-title">No active thread</strong>
                     </div>
                     <div class="current-thread-actions" role="group" aria-label="Current thread actions">
                         <button
@@ -213,10 +240,9 @@
                 <!-- Recent Tab -->
                 <div
                     id="recentTab"
-                    class="tab-panel active"
+                    class="tab-content active"
                     role="tabpanel"
                     aria-labelledby="recentTabButton"
-                    aria-hidden="false"
                 >
                     <h2 class="sr-only">Recent Threads</h2>
                     <div id="threadsList" class="threads-list" role="list">
@@ -230,10 +256,9 @@
                 <!-- Search Tab -->
                 <div
                     id="searchTab"
-                    class="tab-panel"
+                    class="tab-content"
                     role="tabpanel"
                     aria-labelledby="searchTabButton"
-                    aria-hidden="true"
                     style="display: none;"
                 >
                     <h2 class="sr-only">Search Ideas</h2>
@@ -259,10 +284,9 @@
                 <!-- Closed Tab -->
                 <div
                     id="closedTab"
-                    class="tab-panel"
+                    class="tab-content"
                     role="tabpanel"
                     aria-labelledby="closedTabButton"
-                    aria-hidden="true"
                     style="display: none;"
                 >
                     <h2 class="sr-only">Closed Threads</h2>
@@ -273,56 +297,36 @@
                     </div>
                 </div>
 
-                <!-- Stats Tab -->
+                <!-- Stats Tab (CORRECTED) -->
                 <div
                     id="statsTab"
-                    class="tab-panel"
+                    class="tab-content"
                     role="tabpanel"
                     aria-labelledby="statsTabButton"
-                    aria-hidden="true"
                     style="display: none;"
                 >
                     <h2 class="sr-only">Statistics</h2>
                     <div class="stats-container">
-                        <div class="stats-grid" role="list">
-                            <div class="stat-card" role="listitem">
-                                <div class="stat-icon" aria-hidden="true">📚</div>
-                                <div class="stat-content">
-                                    <h3 class="stat-label">Total Threads</h3>
-                                    <p class="stat-value" id="statTotalThreads" aria-live="polite">0</p>
-                                </div>
-                            </div>
-                            <div class="stat-card" role="listitem">
-                                <div class="stat-icon" aria-hidden="true">📂</div>
-                                <div class="stat-content">
-                                    <h3 class="stat-label">Open Threads</h3>
-                                    <p class="stat-value" id="statOpenThreads" aria-live="polite">0</p>
-                                </div>
-                            </div>
-                            <div class="stat-card" role="listitem">
-                                <div class="stat-icon" aria-hidden="true">💡</div>
-                                <div class="stat-content">
-                                    <h3 class="stat-label">Total Ideas</h3>
-                                    <p class="stat-value" id="statTotalIdeas" aria-live="polite">0</p>
-                                </div>
-                            </div>
-                            <div class="stat-card" role="listitem">
-                                <div class="stat-icon" aria-hidden="true">🔥</div>
-                                <div class="stat-content">
-                                    <h3 class="stat-label">Recent Ideas (7d)</h3>
-                                    <p class="stat-value" id="statRecentIdeas" aria-live="polite">0</p>
-                                </div>
-                            </div>
+                        <div class="stat-card" role="listitem">
+                            <div class="stat-value" id="statTotalThreads" aria-live="polite">0</div>
+                            <div class="stat-label">Total Threads</div>
                         </div>
-                        <div class="stats-footer">
-                            <p class="stats-info">
-                                <small>Statistics are updated when you refresh</small>
-                            </p>
+                        <div class="stat-card" role="listitem">
+                            <div class="stat-value" id="statOpenThreads" aria-live="polite">0</div>
+                            <div class="stat-label">Open Threads</div>
+                        </div>
+                        <div class="stat-card" role="listitem">
+                            <div class="stat-value" id="statTotalIdeas" aria-live="polite">0</div>
+                            <div class="stat-label">Total Ideas</div>
+                        </div>
+                        <div class="stat-card" role="listitem">
+                            <div class="stat-value" id="statRecentIdeas" aria-live="polite">0</div>
+                            <div class="stat-label">Recent Ideas (7d)</div>
                         </div>
                     </div>
                 </div>
             </div>
-        </section>
+        </div>
     </main>
 
     <!-- Keyboard Shortcuts Help (Hidden, for screen readers) -->

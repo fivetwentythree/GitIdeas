@@ -21,7 +21,8 @@ const CONFIG = {
         RETRY_DELAY: 1000,
     },
     STORAGE: {
-        USE_LOCAL: true, // Use local storage for sensitive data
+        // FIX: Changed to false to read from sync storage where options are saved.
+        USE_LOCAL: false,
         KEYS: {
             TOKEN: "githubToken",
             OWNER: "repoOwner",
@@ -548,32 +549,27 @@ function showFatalError(error) {
  */
 function showError(error) {
     const errorMessage = typeof error === "string" ? error : error.message;
+    const errorAlert = document.getElementById("errorAlert");
+    if (!errorAlert) return;
 
-    // Create or update error alert
-    let errorAlert = document.getElementById("errorAlert");
-    if (!errorAlert) {
-        errorAlert = document.createElement("div");
-        errorAlert.id = "errorAlert";
-        errorAlert.className = "error-alert";
-        errorAlert.setAttribute("role", "alert");
-        errorAlert.setAttribute("aria-live", "assertive");
-        document.body.insertBefore(errorAlert, document.body.firstChild);
+    // FIX: Update the content of the existing span, preserving the icon
+    const messageSpan = errorAlert.querySelector(".error-message");
+    if (messageSpan) {
+        messageSpan.textContent = errorMessage;
     }
 
-    errorAlert.innerHTML = `
-        <span class="error-message">${Validator.sanitizeHTML(errorMessage)}</span>
-        <button class="error-close" aria-label="Close error">&times;</button>
-    `;
-
-    // Add close button handler
-    errorAlert.querySelector(".error-close")?.addEventListener("click", hideError);
+    // Re-attach close handler
+    const closeBtn = errorAlert.querySelector(".error-close");
+    if (closeBtn) {
+        closeBtn.onclick = hideError;
+    }
 
     // Auto-hide after 5 seconds for non-critical errors
     if (error.recoverable !== false) {
         setTimeout(hideError, 5000);
     }
 
-    errorAlert.style.display = "block";
+    errorAlert.style.display = "flex";
 }
 
 /**
@@ -598,7 +594,7 @@ function updateCurrentThreadDisplay(threadNumber) {
 
     if (threadNumber) {
         if (currentThreadEl) {
-            currentThreadEl.textContent = `Thread #${threadNumber}`;
+            currentThreadEl.innerHTML = `Thread <span class="current-thread-number">#${threadNumber}</span>`;
             currentThreadEl.style.display = "inline";
         }
         if (closeBtn) closeBtn.style.display = "inline-block";
@@ -710,11 +706,14 @@ async function githubAPI(endpoint, options = {}, rateLimitType = "core") {
         throw new AppError("GitHub token not configured", "NO_TOKEN", true);
     }
 
+    // FIX: Handle both new (github_pat) and old (ghp) token formats
+    const authHeader = token.startsWith("ghp_") ? `token ${token}` : `Bearer ${token}`;
+
     const url = `${CONFIG.API.BASE_URL}${endpoint}`;
     const fetchOptions = {
         ...options,
         headers: {
-            Authorization: `token ${token}`,
+            Authorization: authHeader,
             Accept: "application/vnd.github.v3+json",
             ...options.headers,
         },
@@ -1138,13 +1137,20 @@ function displayThreadsError(error) {
     const container = document.getElementById("threadsList");
     if (!container) return;
 
+    // FIX: Create retry button programmatically to avoid CSP issues
     container.innerHTML = `
         <div class="error-state">
             <p>Failed to load threads</p>
             <small>${Validator.sanitizeHTML(error.message)}</small>
-            <button onclick="loadThreads()">Retry</button>
         </div>
     `;
+    const errorStateDiv = container.querySelector(".error-state");
+    if (errorStateDiv) {
+        const retryButton = document.createElement("button");
+        retryButton.textContent = "Retry";
+        retryButton.onclick = loadThreads; // Direct event handler is safe here
+        errorStateDiv.appendChild(retryButton);
+    }
 }
 
 /**
@@ -1185,13 +1191,20 @@ function displayClosedThreadsError(error) {
     const container = document.getElementById("closedThreadsList");
     if (!container) return;
 
+    // FIX: Create retry button programmatically to avoid CSP issues
     container.innerHTML = `
         <div class="error-state">
             <p>Failed to load closed threads</p>
             <small>${Validator.sanitizeHTML(error.message)}</small>
-            <button onclick="loadClosedThreads()">Retry</button>
         </div>
     `;
+    const errorStateDiv = container.querySelector(".error-state");
+    if (errorStateDiv) {
+        const retryButton = document.createElement("button");
+        retryButton.textContent = "Retry";
+        retryButton.onclick = loadClosedThreads;
+        errorStateDiv.appendChild(retryButton);
+    }
 }
 
 /**
@@ -1199,19 +1212,16 @@ function displayClosedThreadsError(error) {
  * @param {string} message - Success message to display
  */
 function showSuccess(message) {
-    // Create or update success alert
-    let successAlert = document.getElementById("successAlert");
-    if (!successAlert) {
-        successAlert = document.createElement("div");
-        successAlert.id = "successAlert";
-        successAlert.className = "success-alert";
-        successAlert.setAttribute("role", "status");
-        successAlert.setAttribute("aria-live", "polite");
-        document.body.insertBefore(successAlert, document.body.firstChild);
+    const successAlert = document.getElementById("successAlert");
+    if (!successAlert) return;
+
+    // FIX: Update the content of the existing span, preserving the icon
+    const messageSpan = successAlert.querySelector(".success-message");
+    if (messageSpan) {
+        messageSpan.textContent = message;
     }
 
-    successAlert.textContent = message;
-    successAlert.style.display = "block";
+    successAlert.style.display = "flex";
 
     // Auto-hide after 3 seconds
     setTimeout(() => {
