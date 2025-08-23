@@ -3,7 +3,7 @@
     "name": "GitHub Ideas Notebook",
     "version": "1.2.0",
     "description": "Capture and track your ideas linearly using GitHub Issues",
-    "permissions": ["storage", "contextMenus", "activeTab"],
+    "permissions": ["storage", "contextMenus", "activeTab", "scripting"],
     "host_permissions": ["https://api.github.com/*"],
     "background": {
         "service_worker": "background.js"

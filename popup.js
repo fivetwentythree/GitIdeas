@@ -1462,27 +1462,45 @@ async function selectThread(threadNumber) {
 /**
  * Check for pending ideas from context menu
  */
+// FILE: popup.js
+
 async function checkPendingIdea() {
     return new Promise((resolve) => {
-        chrome.storage.local.get(
-            ["pendingIdea", "sourceUrl", "sourceTitle"],
-            (result) => {
-                if (result.pendingIdea) {
-                    let content = result.pendingIdea;
-                    if (result.sourceUrl) {
-                        content += `\n\n[Source: ${result.sourceTitle || result.sourceUrl}](${result.sourceUrl})`;
-                    }
-                    document.getElementById("ideaContent").value = content;
-                    chrome.storage.local.remove([
-                        "pendingIdea",
-                        "sourceUrl",
-                        "sourceTitle",
-                    ]);
-                    updateCharCount();
+        const keysToGet = [
+            "pendingIdea",
+            "sourceUrl",
+            "sourceTitle",
+            "ogImage",
+            "ogSiteName",
+        ];
+
+        chrome.storage.local.get(keysToGet, (result) => {
+            if (result.pendingIdea) {
+                let content = "";
+                const title = result.sourceTitle || result.sourceUrl;
+                const siteName = result.ogSiteName ? ` via ${result.ogSiteName}` : "";
+
+                // Add the image first if it exists, formatted as Markdown
+                if (result.ogImage) {
+                    content += `![${title}](${result.ogImage})\n\n`;
                 }
-                resolve();
-            },
-        );
+
+                // Add the main content (OG description or the default text)
+                content += `${result.pendingIdea}\n\n`;
+
+                // Add the source link at the bottom
+                if (result.sourceUrl) {
+                    content += `[Source: ${title}${siteName}](${result.sourceUrl})`;
+                }
+
+                document.getElementById("ideaContent").value = content;
+
+                // CRUCIAL: Clean up all the keys from storage
+                chrome.storage.local.remove(keysToGet);
+                updateCharCount();
+            }
+            resolve();
+        });
     });
 }
 

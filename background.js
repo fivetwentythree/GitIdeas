@@ -13,11 +13,24 @@ chrome.runtime.onInstalled.addListener(() => {
     });
 });
 
+// This function will be injected into the page to extract metadata.
+function scrapePageMetadata() {
+    const getMetaContent = (property) => {
+        const el = document.querySelector(`meta[property="${property}"]`);
+        return el ? el.content : null;
+    };
+    return {
+        ogTitle: getMetaContent("og:title"),
+        ogDescription: getMetaContent("og:description"),
+        ogImage: getMetaContent("og:image"),
+        ogSiteName: getMetaContent("og:site_name"),
+    };
+}
+
 // Handle context menu clicks
-chrome.contextMenus.onClicked.addListener((info, tab) => {
+chrome.contextMenus.onClicked.addListener(async (info, tab) => {
     if (info.menuItemId === "captureIdea") {
         const selectedText = info.selectionText;
-
         chrome.storage.local.set(
             {
                 pendingIdea: selectedText,
@@ -25,21 +38,58 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
                 sourceTitle: tab.title,
             },
             () => {
-                // Open popup or create notification
                 chrome.action.openPopup();
             },
         );
     } else if (info.menuItemId === "capturePageIdea") {
-        chrome.storage.local.set(
-            {
-                pendingIdea: `Interesting page: ${tab.title}`,
+        // We can only inject scripts into valid web pages
+        if (!tab.url.startsWith("http")) {
+            // Fallback for pages where we can't inject scripts (e.g., chrome://)
+            chrome.storage.local.set(
+                {
+                    pendingIdea: `Interesting page: ${tab.title}`,
+                    sourceUrl: tab.url,
+                    sourceTitle: tab.title,
+                },
+                () => chrome.action.openPopup(),
+            );
+            return;
+        }
+
+        try {
+            // Execute the scraping function on the page
+            const injectionResults = await chrome.scripting.executeScript({
+                target: { tabId: tab.id },
+                function: scrapePageMetadata,
+            });
+
+            // The result is an array, we want the result from the first (and only) frame
+            const metadata = injectionResults[0].result;
+
+            // Prepare data for the popup, using OG data as priority and tab data as fallback
+            const dataToStore = {
+                pendingIdea: metadata.ogDescription || `Interesting page: ${tab.title}`,
                 sourceUrl: tab.url,
-                sourceTitle: tab.title,
-            },
-            () => {
+                sourceTitle: metadata.ogTitle || tab.title,
+                ogImage: metadata.ogImage,
+                ogSiteName: metadata.ogSiteName,
+            };
+
+            chrome.storage.local.set(dataToStore, () => {
                 chrome.action.openPopup();
-            },
-        );
+            });
+        } catch (e) {
+            console.error("Failed to inject script or scrape metadata:", e);
+            // Fallback to the old method if scraping fails for any reason
+            chrome.storage.local.set(
+                {
+                    pendingIdea: `Interesting page: ${tab.title}`,
+                    sourceUrl: tab.url,
+                    sourceTitle: tab.title,
+                },
+                () => chrome.action.openPopup(),
+            );
+        }
     }
 });
 
