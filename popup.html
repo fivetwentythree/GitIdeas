@@ -37,13 +37,11 @@
 <body>
     <!-- Alert Containers (Initially Hidden) -->
     <div id="errorAlert" class="alert alert-error" role="alert" aria-live="assertive" style="display: none;">
-        <span class="alert-icon">❌</span>
         <span class="error-message alert-content"></span>
         <button class="error-close" aria-label="Close error message">&times;</button>
     </div>
 
     <div id="successAlert" class="alert alert-success" role="status" aria-live="polite" style="display: none;">
-        <span class="alert-icon">✅</span>
         <span class="success-message alert-content"></span>
     </div>
 
@@ -52,7 +50,6 @@
         <!-- Header -->
         <header class="header" role="banner">
             <div class="header-title">
-                <span class="logo" aria-hidden="true">📝</span>
                 <h2>Ideas Notebook</h2>
             </div>
             <nav class="header-actions" role="navigation" aria-label="Main actions">
@@ -63,7 +60,7 @@
                     aria-label="Refresh data"
                     aria-busy="false"
                 >
-                    <span aria-hidden="true">🔄</span>
+                    R
                     <span class="sr-only">Refresh</span>
                 </button>
                 <button
@@ -72,7 +69,7 @@
                     title="Open settings"
                     aria-label="Open settings"
                 >
-                    <span aria-hidden="true">⚙️</span>
+                    S
                     <span class="sr-only">Settings</span>
                 </button>
             </nav>
@@ -87,7 +84,6 @@
 
         <!-- Setup Alert -->
         <section id="setupAlert" class="alert alert-warning" role="alert" aria-live="polite" style="display: none;">
-            <div class="alert-icon" aria-hidden="true">⚠️</div>
             <div class="alert-content">
                 <h2 class="alert-title">Setup Required</h2>
                 <p class="alert-message">Please configure your GitHub settings to start capturing ideas.</p>
@@ -137,8 +133,7 @@
                             aria-label="Create new thread"
                             title="Create a new thread (GitHub Issue)"
                         >
-                            <span class="btn-icon" aria-hidden="true">+</span>
-                            <span>New Thread</span>
+                            New Thread
                         </button>
                         <button
                             id="addToThreadBtn"
@@ -147,8 +142,7 @@
                             title="Add this idea to the current thread"
                             disabled
                         >
-                            <span class="btn-icon" aria-hidden="true">→</span>
-                            <span>Add to Current</span>
+                            Add to Current
                         </button>
                     </div>
                     <div class="char-count" role="status" aria-live="polite">
@@ -197,7 +191,6 @@
                     aria-controls="recentTab"
                     id="recentTabButton"
                 >
-                    <span class="tab-icon" aria-hidden="true">📋</span>
                     <span>Recent</span>
                 </button>
                 <button
@@ -208,7 +201,6 @@
                     aria-controls="searchTab"
                     id="searchTabButton"
                 >
-                    <span class="tab-icon" aria-hidden="true">🔍</span>
                     <span>Search</span>
                 </button>
                 <button
@@ -219,7 +211,7 @@
                     aria-controls="closedTab"
                     id="closedTabButton"
                 >
-                    <span class="tab-icon" aria-hidden="true">✓</span>
+                    <span aria-hidden="true">✓ </span>
                     <span>Closed</span>
                 </button>
                 <button
@@ -230,7 +222,6 @@
                     aria-controls="statsTab"
                     id="statsTabButton"
                 >
-                    <span class="tab-icon" aria-hidden="true">📊</span>
                     <span>Stats</span>
                 </button>
             </nav>
@@ -297,7 +288,7 @@
                     </div>
                 </div>
 
-                <!-- Stats Tab (CORRECTED) -->
+                <!-- Stats Tab -->
                 <div
                     id="statsTab"
                     class="tab-content"

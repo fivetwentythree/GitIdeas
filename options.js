@@ -214,10 +214,10 @@ function toggleTokenVisibility() {
 
     if (tokenInput.type === "password") {
         tokenInput.type = "text";
-        toggleBtn.textContent = "🙈";
+        toggleBtn.textContent = "Hide";
     } else {
         tokenInput.type = "password";
-        toggleBtn.textContent = "👁️";
+        toggleBtn.textContent = "Show";
     }
 }
 
